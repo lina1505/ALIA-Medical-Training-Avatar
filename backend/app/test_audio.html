@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Test ALIA Audio + Stress</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 750px; margin: 50px auto; padding: 20px; }
+        button { padding: 10px 20px; margin: 10px 5px; cursor: pointer; font-size: 15px; border: none; border-radius: 5px; }
+        #start-btn { background: #4CAF50; color: white; }
+        #rec-btn   { background: #e53935; color: white; }
+        #cam-btn   { background: #9C27B0; color: white; }
+        #text-btn  { background: #2196F3; color: white; }
+        #send-btn  { background: #2196F3; color: white; }
+        textarea, input { width: 100%; padding: 8px; margin: 6px 0; box-sizing: border-box; }
+        #log    { background: #f4f4f4; padding: 15px; border-radius: 5px; margin-top: 15px; min-height: 80px; white-space: pre-wrap; }
+        #stress { background: #fff3e0; padding: 15px; border-radius: 5px; margin-top: 10px; display: none; border-left: 4px solid #FF9800; }
+        #rec-status, #cam-status { margin-left: 10px; color: gray; font-size: 14px; }
+        #camera-section { margin-top: 15px; display: none; }
+        #video-preview  { width: 300px; border-radius: 8px; border: 2px solid #9C27B0; }
+        #canvas-hidden  { display: none; }
+        #frame-preview  { width: 100px; border-radius: 5px; border: 2px solid #4CAF50; display: none; margin-left: 10px; vertical-align: top; }
+        #text-section { display: none; margin-top: 10px; }
+        #text-section input { width: 65%; }
+        #mode-indicator { margin: 10px 0; padding: 8px 15px; border-radius: 5px; font-size: 14px; display: none; }
+        .mode-audio { background: #fce4ec; color: #c62828; border-left: 4px solid #e53935; }
+        .mode-text  { background: #e3f2fd; color: #1565c0; border-left: 4px solid #2196F3; }
+    </style>
+</head>
+<body>
+    <h2>🎙️ Test ALIA — Audio + Vidéo + Stress</h2>
+
+    <label>Token JWT</label>
+    <textarea id="token-input" rows="4" placeholder="Colle ici ton token sans Bearer"></textarea>
+
+    <label>Product ID optionnel</label>
+    <input id="product-id" placeholder="Optionnel">
+
+    <button id="start-btn" onclick="startSession()">▶ Démarrer session</button>
+    <hr>
+
+    <div id="mode-indicator"></div>
+
+    <button id="rec-btn" onclick="toggleRecording()">🎤 Parler</button>
+    <span id="rec-status">Micro inactif</span>
+
+    <br>
+
+    <button id="text-btn" onclick="toggleTextMode()">⌨️ Écrire</button>
+
+    <div id="text-section">
+        <input id="msg-input" type="text" placeholder="Votre message...">
+        <button id="send-btn" onclick="sendTextMessage()">📨 Envoyer</button>
+    </div>
+
+    <br>
+
+    <button id="cam-btn" onclick="toggleCamera()">📷 Activer caméra</button>
+    <span id="cam-status">Caméra inactive</span>
+
+    <div id="camera-section">
+        <br>
+        <video id="video-preview" autoplay muted playsinline></video>
+        <img id="frame-preview" alt="Frame capturée">
+        <canvas id="canvas-hidden" width="320" height="240"></canvas>
+        <br>
+        <small style="color:gray;">📸 Frame capturée automatiquement</small>
+    </div>
+
+    <div id="log">En attente...</div>
+    <div id="stress"></div>
+
+    <script>
+        const API = "http://127.0.0.1:8000";
+
+        let sessionId = null;
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let isRecording = false;
+        let audioBlob = null;
+        let isTextMode = false;
+
+        let cameraStream = null;
+        let isCameraOn = false;
+        let lastFrameBlob = null;
+        let frameInterval = null;
+
+        function getToken() {
+            return document.getElementById("token-input").value.trim();
+        }
+
+        function authHeaders(json = false) {
+            const headers = { "Authorization": "Bearer " + getToken() };
+            if (json) headers["Content-Type"] = "application/json";
+            return headers;
+        }
+
+        async function safeJson(res) {
+            const text = await res.text();
+            try { return JSON.parse(text); }
+            catch { return { raw: text }; }
+        }
+
+        function setModeIndicator(mode) {
+            const div = document.getElementById("mode-indicator");
+            if (mode === "audio") {
+                div.style.display = "block";
+                div.className = "mode-audio";
+                div.textContent = "🎤 Mode audio — parlez puis Stop pour envoyer automatiquement";
+            } else if (mode === "text") {
+                div.style.display = "block";
+                div.className = "mode-text";
+                div.textContent = "⌨️ Mode texte — tapez votre message et envoyez";
+            } else {
+                div.style.display = "none";
+            }
+        }
+
+        function logMsg(text) {
+            document.getElementById("log").textContent = text;
+        }
+
+        function playAudio(base64wav) {
+            if (!base64wav) return;
+            const audio = new Audio("data:audio/wav;base64," + base64wav);
+            audio.play().catch(() => {});
+        }
+
+        function showStress(stress) {
+            const div = document.getElementById("stress");
+            if (!stress) {
+                div.style.display = "none";
+                return;
+            }
+
+            div.style.display = "block";
+            div.innerHTML = `
+                <b>📊 Analyse Stress</b><br><br>
+                🔢 Score : <b>${stress.score ?? "N/A"} / 10</b><br>
+                😐 Émotion : ${stress.emotion ?? "N/A"}<br>
+                ❤️ HR : ${stress.heart_rate ?? "N/A"} bpm<br>
+                🚨 Alerte : ${stress.alert ? "<b style='color:red'>OUI</b>" : "<span style='color:green'>NON</span>"}<br>
+                🗣️ Transcript : <i>${stress.transcript || "(vide)"}</i>
+            `;
+        }
+
+        async function startSession() {
+            try {
+                if (!getToken()) {
+                    logMsg("⚠️ Colle d'abord ton token JWT.");
+                    return;
+                }
+
+                logMsg("Démarrage de la session...");
+                showStress(null);
+
+                const productId = document.getElementById("product-id").value.trim() || null;
+
+                const res = await fetch(`${API}/sessions/start`, {
+                    method: "POST",
+                    headers: authHeaders(true),
+                    body: JSON.stringify({
+                        mode: "simulation",
+                        language: "fr",
+                        difficulty: "debutant",
+                        interlocuteur_type: "medecin",
+                        product_id: productId,
+                        specialite: null,
+                        hcp_id: null,
+                        save_crm: false
+                    })
+                });
+
+                const data = await safeJson(res);
+                if (!res.ok) throw new Error(JSON.stringify(data, null, 2));
+
+                sessionId = data.session?.id;
+                logMsg(`✅ Session : ${sessionId}\n💬 ALIA : ${data.message?.text || ""}`);
+                playAudio(data.audio_base64);
+
+            } catch (err) {
+                logMsg("❌ Erreur start:\n" + err.message);
+            }
+        }
+
+        function toggleTextMode() {
+            if (isRecording) {
+                logMsg("⚠️ Arrêtez le micro avant de passer en mode texte");
+                return;
+            }
+
+            isTextMode = !isTextMode;
+            const section = document.getElementById("text-section");
+            const btn = document.getElementById("text-btn");
+
+            if (isTextMode) {
+                section.style.display = "block";
+                btn.textContent = "✖ Fermer texte";
+                btn.style.background = "#757575";
+                setModeIndicator("text");
+            } else {
+                section.style.display = "none";
+                btn.textContent = "⌨️ Écrire";
+                btn.style.background = "#2196F3";
+                setModeIndicator(null);
+            }
+        }
+
+        async function toggleRecording() {
+            if (isTextMode) {
+                logMsg("⚠️ Fermez le mode texte avant de parler");
+                return;
+            }
+
+            if (!isRecording) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+
+                    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                    mediaRecorder.start();
+
+                    isRecording = true;
+                    document.getElementById("rec-btn").textContent = "⏹ Stop + Envoyer";
+                    document.getElementById("rec-status").textContent = "🔴 Enregistrement...";
+                    document.getElementById("rec-status").style.color = "red";
+                    setModeIndicator("audio");
+
+                } catch (err) {
+                    logMsg("❌ Micro non accessible : " + err.message);
+                }
+            } else {
+                await stopAndSendAudio();
+            }
+        }
+
+        async function stopAndSendAudio() {
+            try {
+                if (!sessionId) {
+                    logMsg("⚠️ Démarrez d'abord une session !");
+                    return;
+                }
+
+                logMsg("⏳ Arrêt micro...");
+
+                await new Promise((resolve) => {
+                    mediaRecorder.onstop = () => {
+                        audioBlob = new Blob(audioChunks, { type: "audio/webm" });
+                        resolve();
+                    };
+                    mediaRecorder.stop();
+                    mediaRecorder.stream.getTracks().forEach(t => t.stop());
+                });
+
+                isRecording = false;
+                document.getElementById("rec-btn").textContent = "🎤 Parler";
+                document.getElementById("rec-status").textContent = "Micro inactif";
+                document.getElementById("rec-status").style.color = "gray";
+                setModeIndicator(null);
+
+                if (isCameraOn) captureFrame();
+                await new Promise(r => setTimeout(r, 150));
+
+                logMsg("Envoi audio...");
+                showStress(null);
+
+                const formData = new FormData();
+                formData.append("message", "[audio]");
+                formData.append("audio", audioBlob, "audio.webm");
+
+                if (lastFrameBlob) {
+                    formData.append("image", lastFrameBlob, "frame.jpg");
+                }
+
+                const res = await fetch(`${API}/sessions/${sessionId}/message`, {
+                    method: "POST",
+                    headers: { "Authorization": "Bearer " + getToken() },
+                    body: formData
+                });
+
+                const data = await safeJson(res);
+                if (!res.ok) throw new Error(JSON.stringify(data, null, 2));
+
+                logMsg(`✅ ALIA : ${data.message?.text || ""}`);
+                playAudio(data.audio_base64);
+                showStress(data.stress ?? null);
+
+                audioBlob = null;
+
+            } catch (err) {
+                logMsg("❌ Erreur audio:\n" + err.message);
+            }
+        }
+
+        async function sendTextMessage() {
+            try {
+                if (!sessionId) {
+                    logMsg("⚠️ Démarrez d'abord une session !");
+                    return;
+                }
+
+                const message = document.getElementById("msg-input").value.trim();
+                if (!message) return;
+
+                if (isCameraOn) captureFrame();
+                await new Promise(r => setTimeout(r, 150));
+
+                logMsg(`Envoi : "${message}"...`);
+                showStress(null);
+
+                const formData = new FormData();
+                formData.append("message", message);
+
+                if (lastFrameBlob) {
+                    formData.append("image", lastFrameBlob, "frame.jpg");
+                }
+
+                const res = await fetch(`${API}/sessions/${sessionId}/message`, {
+                    method: "POST",
+                    headers: { "Authorization": "Bearer " + getToken() },
+                    body: formData
+                });
+
+                const data = await safeJson(res);
+                if (!res.ok) throw new Error(JSON.stringify(data, null, 2));
+
+                logMsg(`✅ ALIA : ${data.message?.text || ""}`);
+                playAudio(data.audio_base64);
+                showStress(data.stress ?? null);
+
+                document.getElementById("msg-input").value = "";
+
+            } catch (err) {
+                logMsg("❌ Erreur message:\n" + err.message);
+            }
+        }
+
+        async function toggleCamera() {
+            if (!isCameraOn) {
+                try {
+                    cameraStream = await navigator.mediaDevices.getUserMedia({
+                        video: { width: 320, height: 240, facingMode: "user" }
+                    });
+
+                    const video = document.getElementById("video-preview");
+                    video.srcObject = cameraStream;
+
+                    document.getElementById("camera-section").style.display = "block";
+                    document.getElementById("cam-btn").textContent = "⏹ Arrêter caméra";
+                    document.getElementById("cam-status").textContent = "✅ Caméra active";
+                    document.getElementById("cam-status").style.color = "green";
+
+                    frameInterval = setInterval(captureFrame, 2000);
+                    isCameraOn = true;
+
+                } catch (err) {
+                    logMsg("❌ Caméra non accessible : " + err.message);
+                }
+            } else {
+                cameraStream.getTracks().forEach(t => t.stop());
+                clearInterval(frameInterval);
+
+                document.getElementById("video-preview").srcObject = null;
+                document.getElementById("camera-section").style.display = "none";
+                document.getElementById("cam-btn").textContent = "📷 Activer caméra";
+                document.getElementById("cam-status").textContent = "Caméra inactive";
+                document.getElementById("cam-status").style.color = "gray";
+                document.getElementById("frame-preview").style.display = "none";
+
+                isCameraOn = false;
+                lastFrameBlob = null;
+            }
+        }
+
+        function captureFrame() {
+            const video = document.getElementById("video-preview");
+            const canvas = document.getElementById("canvas-hidden");
+            const ctx = canvas.getContext("2d");
+
+            if (video.readyState < 2) return;
+
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            canvas.toBlob(blob => {
+                lastFrameBlob = blob;
+                const preview = document.getElementById("frame-preview");
+                preview.src = URL.createObjectURL(blob);
+                preview.style.display = "inline-block";
+            }, "image/jpeg", 0.8);
+        }
+    </script>
+</body>
+</html>

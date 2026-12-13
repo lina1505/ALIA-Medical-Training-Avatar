@@ -1,0 +1,22 @@
+# OCR Service — dépendances
+# Testé : Windows, Python 3.10, venv propre
+# PaddleOCR retiré (conflits protobuf sur Windows)
+# EasyOCR assure le fallback automatiquement
+ 
+# FastAPI
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+python-multipart==0.0.9
+ 
+# RAG
+faiss-cpu==1.8.0
+sentence-transformers==3.0.1
+numpy==1.26.4
+ 
+# OCR
+easyocr==1.7.1
+Pillow==10.4.0
+rapidfuzz==3.9.7
+ 
+# Pydantic
+pydantic==2.8.2

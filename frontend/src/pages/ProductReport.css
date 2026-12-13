@@ -1,0 +1,99 @@
+/* ProductReport.css */
+
+.btn-export-pdf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #6e73c5;
+  color: white;
+  border: none;
+  padding: 7px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'IBM Plex Sans', sans-serif;
+  transition: opacity .15s;
+}
+.btn-export-pdf svg { width: 14px; height: 14px; }
+.btn-export-pdf:hover { opacity: 0.85; }
+
+.td-rank { color: #94a3b8; font-size: 12px; font-weight: 600; width: 36px; }
+.td-product-name { font-weight: 600; color: #0a1628; max-width: 200px; font-size: 13px; }
+
+.gamme-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  background: #e8ecf5;
+  color: #0a1628;
+}
+
+.session-count {
+  font-family: 'Outfit', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+}
+.session-count.sim    { color: #2563eb; }
+.session-count.expert { color: #0ea5e9; }
+
+.level-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  background: #f1f5f9;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.btn-radar {
+  background: none;
+  border: 1px solid #e2e8f0;
+  border-radius: 5px;
+  padding: 4px 9px;
+  font-size: 11px;
+  cursor: pointer;
+  color: #395798;
+  font-family: 'IBM Plex Sans', sans-serif;
+  transition: all .15s;
+}
+.btn-radar:hover { background: #dbeafe; border-color: #2563eb; }
+
+.logic-note {
+  margin: 16px 32px 32px;
+  padding: 12px 16px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #5472d4;
+  line-height: 1.6;
+}
+.diff-breakdown { display: flex; flex-direction: column; gap: 2px; }
+.diff-mini { font-size: 10px; color: var(--text-2); }
+.diff-mini strong { color: var(--navy); }
+
+.uncovered-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+  padding: 16px 20px;
+}
+
+.uncovered-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.uncovered-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  flex-shrink: 0;
+}

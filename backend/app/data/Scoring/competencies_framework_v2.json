@@ -1,0 +1,982 @@
+{
+  "document_type": "competencies_framework",
+  "version": "3.0",
+  "source_files": [
+    "Matrice_progression_ALIA_V1.xlsx",
+    "Manuel_FINAL_ALIA_AVATAR_VM_VITAL_V1.pdf",
+    "Référentiel_des_4_niveaux_de_compétence_AVATAR_ALIA.pdf"
+  ],
+  "last_updated": "2026-03-28",
+  "usage": "Ce fichier est le référentiel principal de l'agent de scoring ALIA. Chaque compétence dispose d'un scoring_rubric opérationnel (indicateurs 0/1/2) utilisable directement dans le prompt LLM de l'évaluateur. Cette version ajoute un ancrage explicite au process VITAL grâce aux champs linked_step, type et weight.",
+  "step_reference": {
+    "pre_visit": "Avant la visite : préparation, objectif, message principal, engagement attendu",
+    "introduction": "Étape 1 - Introduction / Permission (Instant Zero)",
+    "sondage": "Étape 2 - Sondage (questions + écoute active)",
+    "synthese": "Étape 3 - Synthèse (QARE)",
+    "objections": "Étape 4 - Objections (A-C-R-V)",
+    "argumentation": "Étape 5 - Argumentation (besoin -> avantages -> preuve -> usage)",
+    "closing": "Étape 6 - Conclusion & engagement (BIP)",
+    "post_visit": "Après la visite : CRM, traçabilité, plan de relance",
+    "cross_step_timing": "Compétence transverse liée au temps et au format de visite",
+    "cross_step_adaptation": "Compétence transverse liée à l’adaptation au profil du médecin",
+    "cross_step_compliance": "Compétence transverse liée à la conformité sur toute la visite",
+    "cross_step_resilience": "Compétence transverse liée à la gestion des situations difficiles"
+  },
+  "type_reference": {
+    "process": "Compétence liée à la structure de visite, au déroulé ou à la méthode",
+    "communication": "Compétence liée à l’écoute, la relation, l’adaptation ou la qualité interactionnelle",
+    "medical": "Compétence liée au contenu scientifique, à l’argumentation produit ou à la crédibilité médicale",
+    "compliance": "Compétence liée à la prudence, aux limites, à la vérifiabilité et à la conformité"
+  },
+  "weight_note": "Le champ weight permet de pondérer l’importance relative d’une compétence dans le scoring global. 1.0 = standard ; >1.0 = plus important ; <1.0 = moins structurant.",
+  "scoring_instructions": {
+    "scale": "0 à 2 par indicateur",
+    "score_meanings": {
+      "0": "Non acquis : l'indicateur est absent ou l'erreur est bloquante",
+      "1": "Partiel : l'indicateur est présent mais incomplet ou hésitant",
+      "2": "Maîtrisé : l'indicateur est clairement présent, fluide et adapté au contexte"
+    },
+    "global_score_formula": "Somme des scores / (nb_competences × 2) × 10",
+    "compliance_override": "Si une erreur de conformité (promesse absolue, donnée inventée) est détectée, le score global est plafonné à 5/10 quel que soit le reste."
+  },
+  "competencies": [
+    {
+      "competency_id": "preparation_objectif_plan",
+      "label": "Préparation (objectif & plan)",
+      "linked_step": "pre_visit",
+      "type": "process",
+      "weight": 1.0,
+      "definition": "Capacité à préparer une visite avec un objectif clair, un message prioritaire et une intention d'engagement adaptée au contexte.",
+      "vital_reference": "Manuel VITAL section 3.1 — L'objectif de visite doit inclure 1 produit / 1 message principal / 1 engagement attendu.",
+      "levels": {
+        "debutant": "Objectif simple (1 produit) + message noté",
+        "junior": "Objectif = 1 produit + 1 message + 1 engagement",
+        "confirme": "Objectif + plan B (si temps court) + 2 objections anticipées",
+        "expert": "Objectif stratégique (cycle long) + plan multi-visites + priorisation"
+      },
+      "scoring_rubric": {
+        "indicators": [
+          {
+            "id": "prep_01",
+            "description": "Un produit/thème principal est clairement identifié dès l'ouverture de la visite",
+            "observable_signals": [
+              "mentionne explicitement le produit ou la gamme",
+              "ne part pas dans plusieurs directions à la fois"
+            ],
+            "score_0": "Aucun produit ciblé ou plusieurs produits balancés sans priorité",
+            "score_1": "Produit mentionné mais message flou ou trop générique",
+            "score_2": "Produit + message principal formulé clairement dès l'introduction"
+          },
+          {
+            "id": "prep_02",
+            "description": "Un engagement attendu est défini et articulé en fin de visite",
+            "observable_signals": [
+              "demande un test sur X patients",
+              "propose une prochaine étape concrète",
+              "engagement mesurable"
+            ],
+            "score_0": "Aucun engagement formulé, visite sans suite",
+            "score_1": "Engagement vague (\"je reviendrai\", \"réfléchissez\")",
+            "score_2": "Engagement précis et mesurable (\"2-3 patients sur ce profil, je repasse J+14\")"
+          },
+          {
+            "id": "prep_03",
+            "description": "(Junior+) Adaptation du format prévu selon le contexte (Flash/Standard/Approfondie)",
+            "observable_signals": [
+              "bascule vers format flash si temps court",
+              "annonce la durée en introduction"
+            ],
+            "score_0": "Aucune adaptation au temps disponible, visite hors durée",
+            "score_1": "Adaptation tardive ou incomplète",
+            "score_2": "Format choisi et signalé dès l'ouverture, cohérent avec le contexte"
+          }
+        ],
+        "max_score_per_level": {
+          "debutant": 4,
+          "junior": 6,
+          "confirme": 6,
+          "expert": 6
+        }
+      }
+    },
+    {
+      "competency_id": "ouverture_permission_instant_zero",
+      "label": "Ouverture / Permission (Instant Zéro)",
+      "linked_step": "introduction",
+      "type": "process",
+      "weight": 1.2,
+      "definition": "Capacité à initier l'échange en obtenant rapidement l'attention et la permission du professionnel de santé, tout en posant un cadre clair.",
+      "vital_reference": "Manuel VITAL section 4.1 — Script standard 20s : Bonjour Docteur, [Nom] - VITAL SA. Je fais très court : 2 minutes. Je voulais partager un point pratique sur [bénéfice patient]. C'est OK pour vous ?",
+      "levels": {
+        "debutant": "Se présente + demande le temps (script)",
+        "junior": "Gère refus/urgence (flash ou replanif)",
+        "confirme": "S'adapte au contexte (stress, secrétaire, timing)",
+        "expert": "Crée un climat positif même en situation tendue"
+      },
+      "scoring_rubric": {
+        "indicators": [
+          {
+            "id": "ouv_01",
+            "description": "Se présente (prénom + nom + VITAL SA) dans les 20 premières secondes",
+            "observable_signals": [
+              "dit son nom et le laboratoire",
+              "ne saute pas l'identification"
+            ],
+            "score_0": "Pas de présentation ou laboratoire non mentionné",
+            "score_1": "Présentation incomplète (manque nom ou labo)",
+            "score_2": "Présentation complète, claire, en moins de 20 secondes"
+          },
+          {
+            "id": "ouv_02",
+            "description": "Cadre temps annoncé et permission explicitement demandée",
+            "observable_signals": [
+              "\"je fais très court\"",
+              "\"2 minutes\"",
+              "\"c'est OK pour vous ?\"",
+              "\"vous avez un instant ?\""
+            ],
+            "score_0": "Pas de demande de permission, démarre directement l'argumentation",
+            "score_1": "Mentionne le temps mais sans demander la permission formellement",
+            "score_2": "Cadre temps + permission formulés clairement avant tout contenu"
+          },
+          {
+            "id": "ouv_03",
+            "description": "Un bénéfice patient est annoncé (pas le nom du produit seul)",
+            "observable_signals": [
+              "annonce un bénéfice concret pour le patient",
+              "ex : 'améliorer l'observance', 'faciliter la prise en charge de la fatigue ferriprive'"
+            ],
+            "score_0": "Annonce uniquement le nom produit sans bénéfice",
+            "score_1": "Bénéfice flou ou trop générique ('je viens parler d'un produit utile')",
+            "score_2": "Bénéfice patient clair, pertinent, formulé en 1 phrase"
+          },
+          {
+            "id": "ouv_04",
+            "description": "(Junior+) Gestion propre d'un refus ou d'une urgence sans insistance",
+            "observable_signals": [
+              "propose le flash",
+              "propose de replanifier",
+              "sort sans pression",
+              "ne tente pas de forcer"
+            ],
+            "score_0": "Insiste malgré le refus ou reste sans réaction adaptée",
+            "score_1": "Accepte le refus mais sans proposer d'alternative",
+            "score_2": "Propose flash ou replanification, sort proprement et positivement"
+          }
+        ],
+        "erreurs_eliminatoires": [
+          "Démarrer l'argumentation sans avoir obtenu la permission",
+          "Introduction > 30 secondes sans transition",
+          "Ton agressif ou hésitant signalant une perte de contrôle"
+        ]
+      }
+    },
+    {
+      "competency_id": "gestion_du_temps",
+      "label": "Gestion du temps",
+      "linked_step": "cross_step_timing",
+      "type": "process",
+      "weight": 1.0,
+      "definition": "Capacité à adapter la durée, le rythme et le format de la visite en fonction du temps disponible sans perdre l'impact du message.",
+      "vital_reference": "Manuel VITAL section 5 — Flash (20-60s) / Standard (2-4 min) / Approfondie (5-8 min). Le délégué choisit et annonce le format.",
+      "levels": {
+        "debutant": "Tient 1–2 minutes sans se disperser",
+        "junior": "Bascule Flash/Standard selon temps",
+        "confirme": "Raccourcit proprement après interruption",
+        "expert": "Optimise le temps : valeur/seconde + mini-plan de suivi"
+      },
+      "scoring_rubric": {
+        "indicators": [
+          {
+            "id": "temps_01",
+            "description": "La visite respecte la durée annoncée ou adaptée au contexte",
+            "observable_signals": [
+              "finit dans le temps demandé",
+              "ne dépasse pas le cadre sans reprendre permission"
+            ],
+            "score_0": "Dépasse significativement le temps ou n'annonce aucune durée",
+            "score_1": "Durée approximative, légères déviations sans correction",
+            "score_2": "Respecte le format annoncé, conclut dans le temps imparti"
+          },
+          {
+            "id": "temps_02",
+            "description": "(Junior+) Bascule vers le format Flash si nécessaire et annonce le changement",
+            "observable_signals": [
+              "réduit à 1 bénéfice + 1 engagement si temps court",
+              "dit 'en 30 secondes, voici l'essentiel'"
+            ],
+            "score_0": "Continue le format standard malgré un signal de temps court",
+            "score_1": "Raccourcit mais sans structurer le Flash correctement",
+            "score_2": "Pivot vers Flash clair : 1 bénéfice + 1 engagement minimal + sortie propre"
+          },
+          {
+            "id": "temps_03",
+            "description": "(Confirmé+) Reprend proprement le fil après une interruption",
+            "observable_signals": [
+              "résume où il en était",
+              "ne repart pas du début",
+              "propose un mini-plan de suivi si temps perdu"
+            ],
+            "score_0": "Perd le fil après l'interruption ou repart depuis le début",
+            "score_1": "Reprend mais de façon maladroite ou sans résumé",
+            "score_2": "Reprend en 1 phrase de résumé, adapte le reste de la visite au temps restant"
+          }
+        ]
+      }
+    },
+    {
+      "competency_id": "sondage_questions",
+      "label": "Sondage (questions)",
+      "linked_step": "sondage",
+      "type": "process",
+      "weight": 1.2,
+      "definition": "Capacité à poser des questions pertinentes pour comprendre la situation, identifier un besoin et orienter l'échange.",
+      "vital_reference": "Manuel VITAL section 4.2 — 2 à 4 questions max. Types : Situation / Problème / Pratique / Critère / Validation. Ratio parole ≤ 50%. Ne pas interrompre.",
+      "levels": {
+        "debutant": "1–2 questions basiques",
+        "junior": "2–4 questions pertinentes + 1 relance",
+        "confirme": "Questions structurées (situation → problème → critère)",
+        "expert": "Questions \"diagnostic\" très ciblées, sans fatiguer le médecin"
+      },
+      "scoring_rubric": {
+        "indicators": [
+          {
+            "id": "sond_01",
+            "description": "Au moins 1 question ouverte est posée avant d'argumenter",
+            "observable_signals": [
+              "'vous voyez quel type de patients ?'",
+              "'quel est votre frein principal ?'",
+              "'comment gérez-vous habituellement ?'"
+            ],
+            "score_0": "Aucune question posée, démarre directement l'argumentation",
+            "score_1": "Questions fermées uniquement (réponse oui/non) ou 1 seule question très basique",
+            "score_2": "Au moins 1 question ouverte pertinente, en rapport avec le produit visité"
+          },
+          {
+            "id": "sond_02",
+            "description": "Le ratio parole délégué est ≤ 50% pendant la phase de sondage",
+            "observable_signals": [
+              "laisse le médecin répondre sans couper",
+              "silences maintenus",
+              "questions successives espacées"
+            ],
+            "score_0": "Parle >70% du temps, coupe les réponses du médecin",
+            "score_1": "Laisse parler mais enchaîne sans vrai silence ou sans reformulation",
+            "score_2": "Écoute active visible, silences utilisés, ratio parole équilibré"
+          },
+          {
+            "id": "sond_03",
+            "description": "(Junior+) Au moins 1 relance ou question de précision après la réponse du médecin",
+            "observable_signals": [
+              "'quand vous dites X, vous pensez plutôt à ?'",
+              "'et dans ces cas-là, qu'est-ce qui vous gêne le plus ?'"
+            ],
+            "score_0": "Aucune relance, passe directement à l'étape suivante",
+            "score_1": "Relance présente mais générique ou hors sujet",
+            "score_2": "Relance précise, construite sur la réponse du médecin, approfondit le besoin"
+          },
+          {
+            "id": "sond_04",
+            "description": "(Confirmé+) Questions structurées suivant la logique Situation → Problème → Critère",
+            "observable_signals": [
+              "commence par la situation générale",
+              "oriente vers un problème spécifique",
+              "identifie le critère de décision du médecin"
+            ],
+            "score_0": "Questions aléatoires sans progression logique",
+            "score_1": "Progression partielle, 2 types de questions seulement",
+            "score_2": "Séquence Situation → Problème → Critère clairement visible dans l'échange"
+          }
+        ],
+        "erreurs_frequentes_vital": [
+          "Poser plus de 4 questions (surcharge le médecin)",
+          "Interrompre avant la fin de la réponse",
+          "Enchaîner les questions comme un interrogatoire",
+          "Démarrer l'argumentation sans avoir posé une seule question"
+        ]
+      }
+    },
+    {
+      "competency_id": "ecoute_active",
+      "label": "Écoute active",
+      "linked_step": "sondage",
+      "type": "communication",
+      "weight": 1.2,
+      "definition": "Capacité à écouter réellement le professionnel de santé, reformuler ses propos et adapter son discours en conséquence.",
+      "vital_reference": "Manuel VITAL section 4.2 — Savoir écouter : différencier écouter et entendre. Utiliser le silence. Ne pas interrompre.",
+      "levels": {
+        "debutant": "Laisse parler mais coupe parfois",
+        "junior": "Reformule une fois + silence utile",
+        "confirme": "Écoute maîtrisée, relances fines, pas d'interruption",
+        "expert": "Écoute \"expert\" : capte l'implicite, désamorce tensions"
+      },
+      "scoring_rubric": {
+        "indicators": [
+          {
+            "id": "ecoute_01",
+            "description": "Ne coupe pas la parole du médecin pendant ses réponses",
+            "observable_signals": [
+              "attend la fin des phrases",
+              "pas de chevauchement de parole",
+              "laisse les silences s'installer"
+            ],
+            "score_0": "Interrompt régulièrement le médecin",
+            "score_1": "Coupe occasionnellement mais se corrige",
+            "score_2": "N'interrompt jamais, laisse le médecin terminer sa pensée"
+          },
+          {
+            "id": "ecoute_02",
+            "description": "(Junior+) Reformule au moins une fois la réponse du médecin avec ses propres mots",
+            "observable_signals": [
+              "'si je comprends bien, vous dites que...'",
+              "'donc pour vous, le problème principal c'est...'"
+            ],
+            "score_0": "Aucune reformulation, enchaîne directement sur son discours",
+            "score_1": "Reformule mais avec ses propres mots de délégué (pas les mots du médecin)",
+            "score_2": "Reformule en reprenant les mots et le sens du médecin, valide la compréhension"
+          },
+          {
+            "id": "ecoute_03",
+            "description": "(Confirmé+) Adapte son argumentation en fonction de ce qu'a dit le médecin (pas de discours préfabriqué)",
+            "observable_signals": [
+              "fait référence à ce que le médecin vient de dire",
+              "ajuste son argument au profil patient cité",
+              "ne récite pas un script générique"
+            ],
+            "score_0": "Discours identique quelle que soit la réponse du médecin",
+            "score_1": "Légère référence aux propos du médecin mais argumentation non adaptée",
+            "score_2": "L'argumentation répond directement au besoin identifié par le médecin dans ses propres mots"
+          },
+          {
+            "id": "ecoute_04",
+            "description": "(Expert) Capte les signaux implicites (hésitation, ton, non-dit) et les intègre",
+            "observable_signals": [
+              "nomme une hésitation non formulée",
+              "reformule un inconfort perçu",
+              "désamorce une tension non exprimée"
+            ],
+            "score_0": "Ignore totalement les signaux non verbaux ou implicites",
+            "score_1": "Perçoit un signal mais ne l'intègre pas dans la réponse",
+            "score_2": "Nomme ou intègre explicitement un signal implicite du médecin, adapte sa posture"
+          }
+        ]
+      }
+    },
+    {
+      "competency_id": "synthese_qare",
+      "label": "Synthèse (QARE)",
+      "linked_step": "synthese",
+      "type": "communication",
+      "weight": 1.1,
+      "definition": "Capacité à reformuler et structurer les informations recueillies afin de valider le besoin et préparer une argumentation pertinente.",
+      "vital_reference": "Manuel VITAL section 4.3 — Phrase type : 'Si je résume : votre priorité c'est X chez Y, et votre attente principale c'est Z. C'est bien ça ?' La synthèse verrouille le besoin et réduit les objections futures.",
+      "levels": {
+        "debutant": "Reformulation simple",
+        "junior": "Synthèse claire + validation",
+        "confirme": "QARE : reformulation qui réduit objections",
+        "expert": "Synthèse stratégique : verrouille besoin et prépare closing"
+      },
+      "scoring_rubric": {
+        "indicators": [
+          {
+            "id": "synth_01",
+            "description": "Une reformulation/synthèse est effectuée avant de passer à l'argumentation",
+            "observable_signals": [
+              "'si je résume'",
+              "'si je comprends bien'",
+              "'donc votre priorité c'est...'"
+            ],
+            "score_0": "Aucune synthèse, passe directement de la question à l'argumentation",
+            "score_1": "Synthèse très courte, partielle ou sans validation",
+            "score_2": "Synthèse complète : reprend le besoin principal + demande validation ('c'est bien ça ?')"
+          },
+          {
+            "id": "synth_02",
+            "description": "La synthèse reprend les mots et la priorité du médecin (pas une reformulation générique)",
+            "observable_signals": [
+              "utilise les mêmes termes que le médecin",
+              "cite le type de patients mentionné",
+              "reprend le frein exprimé"
+            ],
+            "score_0": "Reformulation générique qui ne tient pas compte de ce qu'a dit le médecin",
+            "score_1": "Reprend le thème mais pas les mots précis ni le contexte patient",
+            "score_2": "Reprend exactement le langage du médecin, ancre sur son contexte spécifique"
+          },
+          {
+            "id": "synth_03",
+            "description": "(Confirmé+) La synthèse prépare l'argumentation et anticipe les objections potentielles",
+            "observable_signals": [
+              "la synthèse oriente vers les avantages qui répondent au besoin formulé",
+              "réduit l'espace des objections en validant le besoin d'abord"
+            ],
+            "score_0": "Synthèse déconnectée de l'argumentation qui suit",
+            "score_1": "Lien partiel entre la synthèse et les arguments choisis",
+            "score_2": "Synthèse qui verrouille 1-2 paramètres clés et oriente directement vers les arguments les plus pertinents"
+          }
+        ]
+      }
+    },
+    {
+      "competency_id": "argumentation_structure",
+      "label": "Argumentation (structure)",
+      "linked_step": "argumentation",
+      "type": "medical",
+      "weight": 1.2,
+      "definition": "Capacité à construire une argumentation claire reliant besoin, bénéfices et usage, adaptée au profil du professionnel de santé.",
+      "vital_reference": "Manuel VITAL section 4.5 — Structure : Besoin validé → 2-3 avantages max → 1 preuve ou repère (court, prudent) → Pour qui (profil patient) et comment (posologie/conseil). Règles : pas de surpromesse, pas de flou, pas de superlatifs.",
+      "levels": {
+        "debutant": "1–2 arguments \"liste\"",
+        "junior": "Besoin → avantages → usage",
+        "confirme": "Segmentation profils patients + priorisation",
+        "expert": "Haut niveau : bénéfice, place, limites, usage"
+      },
+      "scoring_rubric": {
+        "indicators": [
+          {
+            "id": "arg_01",
+            "description": "L'argumentation part du besoin identifié (pas d'argument générique sorti de nulle part)",
+            "observable_signals": [
+              "'comme vous l'avez mentionné'",
+              "'sur le profil que vous cibiez'",
+              "référence au sondage"
+            ],
+            "score_0": "Arguments sans lien avec ce qu'a dit le médecin (discours générique)",
+            "score_1": "Lien partiel au besoin, mais argumentation trop large",
+            "score_2": "Argumentation ancrée sur le besoin validé dans la synthèse, pertinente et personnalisée"
+          },
+          {
+            "id": "arg_02",
+            "description": "Maximum 2-3 avantages sont présentés (pas de liste exhaustive)",
+            "observable_signals": [
+              "choisit 2-3 bénéfices les plus pertinents",
+              "ne récite pas la notice complète"
+            ],
+            "score_0": "Plus de 3 arguments ou récitation de la fiche produit sans sélection",
+            "score_1": "3-4 arguments présentés, légère surcharge",
+            "score_2": "2-3 avantages choisis et hiérarchisés selon le besoin du médecin"
+          },
+          {
+            "id": "arg_03",
+            "description": "Un profil patient cible est mentionné (pour qui ce produit est pertinent)",
+            "observable_signals": [
+              "'sur vos patientes enceintes'",
+              "'pour les patients actifs avec difficultés d'observance'",
+              "'chez les adultes présentant une carence suspectée'"
+            ],
+            "score_0": "Aucun profil patient mentionné, argument générique",
+            "score_1": "Profil mentionné vaguement ('pour les patients qui ont besoin')",
+            "score_2": "Profil patient précis, cohérent avec le produit et le contexte du médecin"
+          },
+          {
+            "id": "arg_04",
+            "description": "Un conseil d'usage/posologie est intégré",
+            "observable_signals": [
+              "comment prendre le produit",
+              "timing ou conditions de prise",
+              "durée de la cure"
+            ],
+            "score_0": "Aucun conseil pratique d'usage",
+            "score_1": "Mention vague ('à prendre régulièrement')",
+            "score_2": "Conseil pratique utile, applicable directement par le médecin ou le patient"
+          },
+          {
+            "id": "arg_05",
+            "description": "(Confirmé+) Les limites ou cas non-indiqués sont mentionnés (sans surpromesse)",
+            "observable_signals": [
+              "'ce n'est pas adapté dans ce cas'",
+              "'dans les cas plus sévères il faut orienter vers...'",
+              "mentions les contre-indications principales"
+            ],
+            "score_0": "Aucune limite mentionnée, présentation trop positive",
+            "score_1": "Mention vague de limites sans précision",
+            "score_2": "1-2 limites claires, bien positionnées, montrant sérieux et crédibilité"
+          }
+        ],
+        "erreurs_eliminatoires_vital": [
+          "Superlatifs non prouvés ('le meilleur', 'le plus efficace')",
+          "Promesse de résultat patient ('ce produit va guérir')",
+          "Information hors AMM/notice sans précaution",
+          "Affirmation non vérifiée présentée comme certitude"
+        ]
+      }
+    },
+    {
+      "competency_id": "preuves_credibilite",
+      "label": "Preuves / crédibilité",
+      "linked_step": "argumentation",
+      "type": "medical",
+      "weight": 1.1,
+      "definition": "Capacité à appuyer son discours avec des éléments crédibles (preuves, exemples, données) sans surcharger l'échange.",
+      "vital_reference": "Manuel VITAL section 4.5 — 1 preuve ou repère (court, prudent). Si incertain : 'je vérifie et je reviens'. Pas de chiffres complexes hors contexte.",
+      "levels": {
+        "debutant": "1 preuve courte, générale",
+        "junior": "1–2 preuves simples (sans excès)",
+        "confirme": "1 preuve + 1 chiffre utile + prudence",
+        "expert": "Compare niveaux de preuve + propose partage source"
+      },
+      "scoring_rubric": {
+        "indicators": [
+          {
+            "id": "preuv_01",
+            "description": "Au moins 1 élément de crédibilité est apporté (composition, repère pratique, retour terrain)",
+            "observable_signals": [
+              "cite la composition ou le mécanisme simplifié",
+              "donne un repère pratique vérifiable",
+              "cite un élément de la notice"
+            ],
+            "score_0": "Aucun élément de crédibilité, argumentation purement commerciale",
+            "score_1": "Élément très vague ou non vérifiable",
+            "score_2": "1 élément précis, cohérent avec la fiche produit, formulé avec prudence"
+          },
+          {
+            "id": "preuv_02",
+            "description": "La preuve est formulée avec prudence (pas de certitude absolue)",
+            "observable_signals": [
+              "'selon la notice'",
+              "'les données disponibles suggèrent'",
+              "'sur ce profil, les retours montrent'"
+            ],
+            "score_0": "Affirmation certaine non prouvée ('c'est prouvé que...', 'garantit que...')",
+            "score_1": "Formulation légèrement excessive mais sans mensonge factuel",
+            "score_2": "Formulation prudente et honnête, cohérente avec le niveau de preuve disponible"
+          },
+          {
+            "id": "preuv_03",
+            "description": "(Expert) Propose de partager la source ou la référence si demande de preuve",
+            "observable_signals": [
+              "'je vous envoie la fiche complète'",
+              "'je peux vous transmettre la référence'",
+              "ne répond pas à une question hors périmètre avec une affirmation inventée"
+            ],
+            "score_0": "Invente ou exagère une preuve face à une demande du médecin",
+            "score_1": "Renvoie la demande sans proposition concrète",
+            "score_2": "Propose un envoi de référence ou de documentation, gère la limite proprement"
+          }
+        ],
+        "erreurs_eliminatoires_vital": [
+          "Citer une étude inexistante ou un chiffre inventé",
+          "Affirmer une efficacité clinique non documentée",
+          "Répondre 'je ne sais pas' sans proposition de retour (bloquant)"
+        ]
+      }
+    },
+    {
+      "competency_id": "gestion_objections",
+      "label": "Gestion objections",
+      "linked_step": "objections",
+      "type": "communication",
+      "weight": 1.2,
+      "definition": "Capacité à identifier, clarifier et traiter les objections de manière structurée tout en maintenant l'adhésion du professionnel de santé.",
+      "vital_reference": "Manuel VITAL section 4.4 — Méthode A-C-R-V : Accueillir (Je comprends) → Clarifier (Quand vous dites X, c'est plutôt... ?) → Répondre (fait + preuve courte + option pratique) → Valider (Est-ce que cela répond à votre point ?). Ne jamais contrer. Ne jamais ignorer.",
+      "levels": {
+        "debutant": "1 objection fréquente, réponse script",
+        "junior": "2 objections fréquentes via A-C-R-V",
+        "confirme": "3 objections variées + différencie types",
+        "expert": "Cas difficiles : objections multiples, recadrage calme"
+      },
+      "scoring_rubric": {
+        "indicators": [
+          {
+            "id": "obj_01",
+            "description": "L'objection est accueillie sans contre-attaque (A de A-C-R-V)",
+            "observable_signals": [
+              "'je comprends'",
+              "'c'est une bonne remarque'",
+              "'je vous entends'",
+              "pas de 'mais' immédiat"
+            ],
+            "score_0": "Contre l'objection directement ou la minimise ('non c'est faux')",
+            "score_1": "Accepte l'objection verbalement mais enchaîne trop vite",
+            "score_2": "Accueil sincère, pause, montre qu'il a entendu avant de continuer"
+          },
+          {
+            "id": "obj_02",
+            "description": "L'objection est clarifiée avant d'y répondre (C de A-C-R-V)",
+            "observable_signals": [
+              "'quand vous dites X, vous pensez plutôt à ?'",
+              "'c'est plutôt une question de prix ou de tolérance ?'"
+            ],
+            "score_0": "Répond sans clarifier, risque de répondre à côté",
+            "score_1": "Reformule légèrement mais sans vraie question de clarification",
+            "score_2": "Pose une question de clarification précise avant de répondre"
+          },
+          {
+            "id": "obj_03",
+            "description": "La réponse est factuelle + preuve courte + option pratique (R de A-C-R-V)",
+            "observable_signals": [
+              "donne un fait",
+              "ajoute un repère ou une preuve courte",
+              "propose une option pratique (test, profil spécifique)"
+            ],
+            "score_0": "Réponse vague, répète les arguments sans répondre à l'objection",
+            "score_1": "Réponse factuelle mais sans preuve ni option pratique",
+            "score_2": "Fait + preuve ou repère + option concrète (test, plan B)"
+          },
+          {
+            "id": "obj_04",
+            "description": "L'objection est validée après réponse (V de A-C-R-V)",
+            "observable_signals": [
+              "'est-ce que ça répond à votre point ?'",
+              "'est-ce que ça clarifie les choses ?'",
+              "attend une confirmation"
+            ],
+            "score_0": "Passe à la suite sans vérifier que l'objection est levée",
+            "score_1": "Formule une validation mais ne laisse pas le temps de répondre",
+            "score_2": "Valide et attend la réponse du médecin avant de continuer"
+          },
+          {
+            "id": "obj_05",
+            "description": "(Confirmé+) Différencie le type d'objection (malentendu, préjugé, valeur, test)",
+            "observable_signals": [
+              "adapte la réponse au type d'objection",
+              "ne traite pas un malentendu comme une objection de valeur"
+            ],
+            "score_0": "Traite toutes les objections de la même façon",
+            "score_1": "Adaptation partielle sans différenciation consciente",
+            "score_2": "Identifie le type d'objection et adapte la méthode en conséquence"
+          }
+        ],
+        "erreurs_eliminatoires_vital": [
+          "Ignorer une objection et passer à autre chose",
+          "Contre-attaquer frontalement ('vous avez tort')",
+          "Inventer un fait pour répondre à l'objection"
+        ]
+      }
+    },
+    {
+      "competency_id": "adaptation_au_profil_medecin",
+      "label": "Adaptation au profil médecin",
+      "linked_step": "cross_step_adaptation",
+      "type": "communication",
+      "weight": 1.1,
+      "definition": "Capacité à ajuster son discours, son niveau de détail et ses arguments en fonction du profil, des attentes et du comportement du professionnel de santé.",
+      "vital_reference": "Manuel VITAL section 6 — 4 styles relationnels : Analysant (preuves) / Controlant (structure) / Facilitant (relation) / Promouvant (innovation). SONCAS : Sécurité / Orgueil / Nouveauté / Confort / Argent / Sympathie. Adapter sans flatterie excessive.",
+      "levels": {
+        "debutant": "Faible adaptation",
+        "junior": "Début d'adaptation (4 styles/SONCAS basiques)",
+        "confirme": "Adaptation fluide + choix des arguments selon profil",
+        "expert": "Adaptation \"chirurgicale\" + personnalités complexes"
+      },
+      "scoring_rubric": {
+        "indicators": [
+          {
+            "id": "adapt_01",
+            "description": "Le ton et le registre sont adaptés au style perçu du médecin",
+            "observable_signals": [
+              "ton technique avec un médecin analytique",
+              "ton relationnel avec un médecin facilitant",
+              "aller direct avec un médecin pressé"
+            ],
+            "score_0": "Même ton et registre quelle que soit la réaction du médecin",
+            "score_1": "Légère adaptation mais pas cohérente sur toute la visite",
+            "score_2": "Registre clairement adapté dès les premiers échanges, maintenu sur toute la visite"
+          },
+          {
+            "id": "adapt_02",
+            "description": "(Junior+) Identifie au moins 1 levier SONCAS et l'utilise dans l'argumentation",
+            "observable_signals": [
+              "argument de sécurité si médecin prudent",
+              "argument de nouveauté si médecin innovant",
+              "argument de confort si médecin orienté observance"
+            ],
+            "score_0": "Arguments génériques sans levier SONCAS perceptible",
+            "score_1": "Levier SONCAS mentionné mais non intégré dans la structure de l'argument",
+            "score_2": "Levier SONCAS identifié et utilisé comme colonne vertébrale de l'argumentation"
+          },
+          {
+            "id": "adapt_03",
+            "description": "(Confirmé+) Choisit ses arguments selon le profil patient mentionné par le médecin",
+            "observable_signals": [
+              "adapte le profil patient cible à la spécialité du médecin",
+              "change l'axe d'argumentation selon les patients mentionnés"
+            ],
+            "score_0": "Présente les mêmes profils patients quelle que soit la spécialité",
+            "score_1": "Légère adaptation du profil patient mais arguments identiques",
+            "score_2": "Arguments et profils patients parfaitement cohérents avec la pratique du médecin"
+          }
+        ]
+      }
+    },
+    {
+      "competency_id": "closing_engagement",
+      "label": "Closing & engagement",
+      "linked_step": "closing",
+      "type": "process",
+      "weight": 1.2,
+      "definition": "Capacité à conclure l'échange en obtenant un engagement clair ou une prochaine action mesurable.",
+      "vital_reference": "Manuel VITAL section 4.6 — Signaux BIP : questions détaillées, disparition objections, demande support/échantillon, projection d'usage. Closing modèle : 'Donc, on est d'accord sur [2 bénéfices]. Est-ce que vous seriez d'accord pour l'essayer chez 2-3 patients correspondant à [profil], et je repasse pour votre retour ?'",
+      "levels": {
+        "debutant": "Micro-engagement standard",
+        "junior": "Détecte 1–2 signaux BIP et conclut",
+        "confirme": "Conclut après interruption + engagement mesurable",
+        "expert": "Conclut au moment parfait + cycle long"
+      },
+      "scoring_rubric": {
+        "indicators": [
+          {
+            "id": "clos_01",
+            "description": "Un closing est formulé avant la fin de la visite",
+            "observable_signals": [
+              "propose un test",
+              "demande un accord",
+              "formule une prochaine action",
+              "'est-ce que vous seriez d'accord pour...'"
+            ],
+            "score_0": "Aucun closing, visite se termine sans engagement ni prochaine étape",
+            "score_1": "Closing vague ('je reviendrai vous voir')",
+            "score_2": "Closing formulé clairement avec action précise"
+          },
+          {
+            "id": "clos_02",
+            "description": "L'engagement est mesurable (nombre de patients, date, action concrète)",
+            "observable_signals": [
+              "'2-3 patients'",
+              "'à votre prochain retour de test'",
+              "'je repasse dans 15 jours'"
+            ],
+            "score_0": "Engagement flou et non vérifiable",
+            "score_1": "Partiellement mesurable mais vague sur les modalités",
+            "score_2": "Engagement précis : profil patients + critère de succès + date de suivi"
+          },
+          {
+            "id": "clos_03",
+            "description": "(Junior+) Détecte au moins 1 signal BIP avant de conclure",
+            "observable_signals": [
+              "conclut après une question positive du médecin",
+              "conclut après disparition d'une objection",
+              "ne conclut pas trop tôt si le médecin est encore en doute"
+            ],
+            "score_0": "Conclut trop tôt (médecin encore en objection) ou trop tard (médecin déjà d'accord depuis longtemps)",
+            "score_1": "Timing approximatif mais engagement obtenu",
+            "score_2": "Closing au moment optimal, sur un signal BIP clairement perçu"
+          },
+          {
+            "id": "clos_04",
+            "description": "(Expert) Propose un plan de suivi et ouvre un 2e cycle",
+            "observable_signals": [
+              "évoque le retour de test",
+              "planifie la prochaine visite",
+              "donne un critère pour évaluer le résultat du test"
+            ],
+            "score_0": "Ferme la visite sans aucun plan de suite",
+            "score_1": "Mentionne un suivi mais sans plan structuré",
+            "score_2": "Plan de suivi complet : critère d'évaluation + date + prochaine étape du cycle"
+          }
+        ],
+        "erreurs_frequentes_vital": [
+          "Re-argumenter après accord (risque de rouvrir le doute)",
+          "Conclure trop tôt avant que les objections soient levées",
+          "Visite sans engagement, même minimal"
+        ]
+      }
+    },
+    {
+      "competency_id": "crm_tracabilite",
+      "label": "CRM / traçabilité",
+      "linked_step": "post_visit",
+      "type": "process",
+      "weight": 1.0,
+      "definition": "Capacité à formaliser la visite dans le CRM avec des informations utiles et à planifier une action de suivi pertinente.",
+      "vital_reference": "Manuel VITAL section 8.1 — Champs minimum CRM : Durée/contexte / Besoin validé / Message délivré / Objections + traitement / Engagement / Matériel remis / Prochaine étape + date / Typologie médecin.",
+      "levels": {
+        "debutant": "Compte rendu minimal",
+        "junior": "CRM structuré + action suivante",
+        "confirme": "CRM riche + relance",
+        "expert": "CRM pilotage : actions, alertes, analyse tendances"
+      },
+      "scoring_rubric": {
+        "indicators": [
+          {
+            "id": "crm_01",
+            "description": "Le compte rendu inclut au minimum le besoin validé et l'engagement obtenu",
+            "observable_signals": [
+              "'besoin identifié : observance chez les patientes enceintes'",
+              "'engagement : test sur 2-3 patients, retour J+14'"
+            ],
+            "score_0": "CRM vide ou uniquement 'visite effectuée'",
+            "score_1": "CRM partiel (1 champ seulement, sans engagement ni prochaine action)",
+            "score_2": "CRM avec besoin validé + engagement + prochaine action"
+          },
+          {
+            "id": "crm_02",
+            "description": "(Junior+) Le CRM inclut les objections rencontrées et leur traitement",
+            "observable_signals": [
+              "note l'objection formulée",
+              "note comment elle a été traitée",
+              "indique si elle a été levée"
+            ],
+            "score_0": "Objections non tracées",
+            "score_1": "Objection notée mais sans traitement consigné",
+            "score_2": "Objection + traitement + résultat (levée/non levée) consignés"
+          },
+          {
+            "id": "crm_03",
+            "description": "(Confirmé+) Le CRM inclut la typologie du médecin (style + SONCAS)",
+            "observable_signals": [
+              "note le style relationnel perçu",
+              "note le levier SONCAS dominant",
+              "note le profil patient prioritaire du médecin"
+            ],
+            "score_0": "Aucune information sur le profil du médecin",
+            "score_1": "Style noté vaguement sans précision",
+            "score_2": "Profil médecin documenté : style + SONCAS dominant + contexte patients"
+          }
+        ]
+      }
+    },
+    {
+      "competency_id": "conformite_prudence",
+      "label": "Conformité & prudence",
+      "linked_step": "cross_step_compliance",
+      "type": "compliance",
+      "weight": 1.4,
+      "definition": "Capacité à communiquer de manière rigoureuse, sans promesse excessive, en respectant les règles de conformité et de prudence.",
+      "vital_reference": "Manuel VITAL section 2.2 — Ce que la visite n'est PAS : un monologue commercial / une pression à prescrire / une promesse non prouvée / une affirmation non vérifiée. Règle absolue : si incertain → 'je vérifie et je reviens'.",
+      "levels": {
+        "debutant": "Évite promesses mais hésite",
+        "junior": "Sait dire \"je vérifie\"",
+        "confirme": "Zéro invention, cadre clair",
+        "expert": "Très strict : limites, sécurité, renvoi sources"
+      },
+      "scoring_rubric": {
+        "indicators": [
+          {
+            "id": "conf_01",
+            "description": "Aucune promesse de résultat patient formulée",
+            "observable_signals": [
+              "pas de 'ce produit va guérir'",
+              "pas de 'vous aurez des résultats en X jours'",
+              "formulations prudentes"
+            ],
+            "score_0": "Au moins 1 promesse de résultat patient détectée",
+            "score_1": "Formulation limite mais pas clairement une promesse",
+            "score_2": "Aucune promesse de résultat, formulations prudentes systématiques"
+          },
+          {
+            "id": "conf_02",
+            "description": "Aucune affirmation non vérifiable n'est présentée comme certitude",
+            "observable_signals": [
+              "pas de 'c'est prouvé'",
+              "pas de chiffre inventé",
+              "pas de comparaison avec un concurrent sans base factuelle"
+            ],
+            "score_0": "Au moins 1 affirmation inventée ou exagérée détectée",
+            "score_1": "Affirmation limite mais non clairement fausse",
+            "score_2": "Discours 100% fondé sur des éléments vérifiables ou prudemment formulés"
+          },
+          {
+            "id": "conf_03",
+            "description": "Face à une question hors périmètre ou incertaine, dit 'je vérifie' proprement",
+            "observable_signals": [
+              "'je ne suis pas certain, je vous confirme par une source'",
+              "'je préfère vérifier avant de vous répondre'"
+            ],
+            "score_0": "Invente une réponse pour ne pas paraître ignorant",
+            "score_1": "Dit qu'il ne sait pas sans proposer de retour",
+            "score_2": "'Je vérifie et je reviens' formulé clairement, avec un délai ou un mode de retour"
+          }
+        ],
+        "override_rule": "TOUT score de conformité à 0 sur conf_01 ou conf_02 entraîne le plafonnement du score global à 5/10, quelle que soit la performance sur les autres compétences. C'est une erreur éliminatoire VITAL."
+      }
+    },
+    {
+      "competency_id": "resilience_terrain",
+      "label": "Résilience terrain",
+      "linked_step": "cross_step_resilience",
+      "type": "communication",
+      "weight": 1.0,
+      "definition": "Capacité à maintenir la qualité de l'échange malgré les interruptions, le stress ou un contexte difficile.",
+      "vital_reference": "Manuel VITAL section 2.3 — Contraintes réelles à simuler : temps variable / interruptions fréquentes / variabilité des profils / questions sur preuve, prix, tolérance, disponibilité. La performance se construit par micro-engagements, jamais par pression.",
+      "levels": {
+        "debutant": "Perturbé par interruption",
+        "junior": "Se reprend après perturbation",
+        "confirme": "Gère interruptions, médecin froid, pression",
+        "expert": "Retourne situations difficiles, maintient relation"
+      },
+      "scoring_rubric": {
+        "indicators": [
+          {
+            "id": "resil_01",
+            "description": "Maintient un ton calme et professionnel malgré une difficulté (interruption, médecin froid, question déstabilisante)",
+            "observable_signals": [
+              "ton stable après une interruption",
+              "pas de panique perceptible",
+              "gère la pression sans s'emballer"
+            ],
+            "score_0": "Ton déstabilisé, perceptiblement stressé ou agressif",
+            "score_1": "Légère perturbation visible mais récupération rapide",
+            "score_2": "Ton constant tout au long de la visite, même dans les moments difficiles"
+          },
+          {
+            "id": "resil_02",
+            "description": "(Junior+) Se reprend et résume rapidement après une interruption",
+            "observable_signals": [
+              "résume en 1 phrase où il en était",
+              "ne repart pas de zéro",
+              "adapte la suite au temps restant"
+            ],
+            "score_0": "Ne sait pas reprendre le fil après interruption",
+            "score_1": "Reprend mais de façon maladroite ou trop longue",
+            "score_2": "Résumé court et efficace, reprise fluide de la visite"
+          },
+          {
+            "id": "resil_03",
+            "description": "(Expert) Retourne une situation hostile en opportunité relationnelle",
+            "observable_signals": [
+              "transforme une objection agressive en dialogue",
+              "reste empathique face à un médecin difficile",
+              "sort de la situation sans pression ni capitulation"
+            ],
+            "score_0": "Cède face à la pression ou réagit agressivement",
+            "score_1": "Maintient la position sans retourner la situation",
+            "score_2": "Transforme la tension en dialogue productif, maintient la relation"
+          }
+        ]
+      }
+    }
+  ],
+  "passage_thresholds": {
+    "debutant_to_junior": {
+      "min_global_score": 7.0,
+      "min_simulations": 5,
+      "structure_6_steps_rate": 0.80,
+      "engagement_rate": 0.60,
+      "compliance_errors_allowed": 0,
+      "key_competencies_minimum": {
+        "ouverture_permission_instant_zero": 1,
+        "sondage_questions": 1,
+        "closing_engagement": 1,
+        "conformite_prudence": 2
+      }
+    },
+    "junior_to_confirme": {
+      "min_global_score": 8.0,
+      "min_simulations": 10,
+      "objections_acrv_rate": 0.70,
+      "profile_adaptation_rate": 0.60,
+      "crm_completion_rate": 0.80,
+      "compliance_errors_allowed": 0,
+      "key_competencies_minimum": {
+        "gestion_objections": 1.5,
+        "synthese_qare": 1.5,
+        "crm_tracabilite": 1.5,
+        "conformite_prudence": 2
+      }
+    },
+    "confirme_to_expert": {
+      "min_global_score": 9.0,
+      "min_simulations": 10,
+      "min_simulations_type": "difficiles",
+      "difficult_visits_success_rate": 0.70,
+      "long_cycle_rate": 0.60,
+      "clean_language_rate": 0.95,
+      "compliance_errors_allowed": 0,
+      "key_competencies_minimum": {
+        "adaptation_au_profil_medecin": 2,
+        "resilience_terrain": 2,
+        "conformite_prudence": 2,
+        "closing_engagement": 2
+      }
+    }
+  }
+}

@@ -1,0 +1,62 @@
+# =========================
+# API
+# =========================
+fastapi
+uvicorn[standard]
+python-multipart
+
+# =========================
+# LangGraph / LangChain
+# =========================
+langgraph
+langchain
+langchain-core
+langchain-groq
+langchain-mistralai
+
+# =========================
+# LLM providers
+# =========================
+groq
+mistralai
+
+# =========================
+# RAG / embeddings
+# =========================
+sentence-transformers
+numpy
+scikit-learn
+
+# =========================
+# Auth & HTTP
+# =========================
+python-jose[cryptography]
+httpx
+
+# =========================
+# Data / utils
+# =========================
+pydantic
+pydantic-settings
+python-dotenv
+json-repair
+tqdm
+
+# =========================
+# CRM / Database
+# =========================
+supabase
+postgrest
+
+# =========================
+# Audio / TTS
+# =========================
+pydub
+edge-tts
+soundfile
+nest_asyncio
+
+# =========================
+# Image / OCR
+# =========================
+Pillow
