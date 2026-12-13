@@ -162,3 +162,5 @@ A Supabase project with the expected tables (users, sessions, scores, products) 
 | Eya Lajimi | Solution Architect |
 | Rania Belhassine | Data Scientist |
 | **Lina Ben Abdallah** | **Data Scientist — scoring agent, explainable feedback, reporting & progression backend** |
+
+🎥 **Demo:** [watch on LinkedIn](https://lnkd.in/p/eKm27xFP)
