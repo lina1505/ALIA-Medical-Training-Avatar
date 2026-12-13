@@ -1,5 +1,7 @@
 # ALIA — AI Avatar for Medical & Pharma Excellence
 
+🎥 **Demo:** [watch on LinkedIn](https://lnkd.in/p/eKm27xFP)
+
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C)
@@ -26,7 +28,7 @@ A LangGraph multi-agent pipeline generates the dialogue, grounds it in the produ
 | **1 — Training & Simulation** | Medical representative | The avatar plays a doctor or pharmacist with a generated profile, difficulty level and objections. The session ends with scoring, explainable feedback and revision cards. |
 | **2 — Medical Presentation** | Healthcare professional | A virtual medical delegate presents products and answers questions within regulatory boundaries. |
 
-**Other features:** voice interaction (speech-to-text, edge-tts voice, animated avatar) · product recognition from a photo of the box (OCR) · FR / EN / AR support · manager dashboard.
+**Other features:** voice interaction (speech-to-text, edge-tts voice, animated avatar) · paraverbal stress analysis from voice and camera · product recognition from a photo of the box (OCR) · FR / EN / AR support · manager dashboard.
 
 ---
 
@@ -50,6 +52,7 @@ FastAPI backend  ── /auth · /sessions · /products · /users · /reports ·
         └── Supabase: users, sessions, scores, dialogues, product images (Storage)
 
 OCR microservice (FastAPI, Docker) ── PaddleOCR / EasyOCR ─► product matching ─► RAG context injection
+Stress microservice (FastAPI, Docker) ── Whisper · ECAPA-TDNN vocal model · MediaPipe face · XGBoost fusion ─► stress score
 ```
 
 **Data:** 8 structured JSON files built from official Vital documents (PDF, PowerPoint) and web scraping: a product catalogue (253 products), competency framework, scoring rubric, scenarios, difficulty levels, session process, medical lexicon and annotated dialogues.
@@ -64,7 +67,7 @@ OCR microservice (FastAPI, Docker) ── PaddleOCR / EasyOCR ─► product mat
 | **Scenario generator (Agent 1)** | QLoRA fine-tuned LLaMA 3.1 8B for HCP profiles: profile generation 0 % → **70 %**, difficulty merge 30 % → **100 %** vs. the prompt-only baseline. |
 | **Dialogue agent (Agent 0)** | Task success **1.0** thanks to model fallback. First-pass success 0.667, about 4.3 LLM calls per turn. |
 | **Product recognition (OCR)** | Matching v10 vs. v8: accuracy **60 % → 73.3 %** (fuzzy matching at 72 %, flat architecture, no LLM required). |
-| **Paraverbal analysis (explored)** | Vocal stress with ECAPA-TDNN on CREMA-D: AUC-ROC **0.889**, F1 0.880. Transcription with Whisper-small: WER 5.05 %. |
+| **Paraverbal stress analysis** | Vocal stress with ECAPA-TDNN on CREMA-D: AUC-ROC **0.889**, F1 0.880. Transcription with Whisper-small: WER 5.05 %. |
 
 Figures come from the project report and were measured on the team's evaluation sets.
 
@@ -90,7 +93,7 @@ Figures come from the project report and were measured on the team's evaluation 
 
 ## 🛠️ Tech stack
 
-**AI:** LangGraph, LangChain, Groq (LLaMA 3.3-70B), Mistral Large, LLaMA 3.1 8B (QLoRA), sentence-transformers, FAISS, PaddleOCR / EasyOCR, edge-tts
+**AI:** LangGraph, LangChain, Groq (LLaMA 3.3-70B), Mistral Large, LLaMA 3.1 8B (QLoRA), sentence-transformers, FAISS, PaddleOCR / EasyOCR, Whisper, SpeechBrain, MediaPipe, XGBoost, edge-tts
 **Backend:** Python, FastAPI, Supabase (PostgreSQL, Auth, Storage), Docker
 **Frontend:** React, Vite, Chart.js, Framer Motion
 
@@ -106,6 +109,7 @@ Figures come from the project report and were measured on the team's evaluation 
 │   └── app/data/       RAG index, scoring framework, generated HCP profiles
 ├── frontend/       React / Vite application
 ├── ocr-service/    OCR microservice (Dockerfile)
+├── alia-service/   paraverbal stress analysis microservice (Dockerfile)
 ├── notebooks/      data understanding and early experiments
 └── data/           structured scenario and catalogue datasets
 ```
@@ -138,6 +142,8 @@ cp .env.example .env                              # API URL and Supabase URL
 npm run dev
 ```
 
+**Stress service:** see [`alia-service/README.md`](alia-service/README.md) (port 8001).
+
 A Supabase project with the expected tables (users, sessions, scores, products) is required.
 
 ---
@@ -146,7 +152,7 @@ A Supabase project with the expected tables (users, sessions, scores, products) 
 
 - Only 7 annotated dialogues were available as references, so scores come from LLM agents guided by a rubric and are not validated against expert ratings at scale.
 - Agent 0 is slow (about 46 s average latency) because of multiple LLM calls and fallbacks.
-- The paraverbal stress pipeline (Whisper, facial and vocal models, multimodal fusion) was studied separately and is not fully integrated in this repository.
+- The trained vocal stress model (93 MB) is not stored in Git; see `alia-service/README.md`.
 - The manager dashboard endpoints (`/dashboard/*`) are not yet protected by authentication. They must be secured before any deployment outside a local demo.
 - Product data comes from Vital Tunisia documents and is used for academic purposes only.
 
@@ -162,5 +168,3 @@ A Supabase project with the expected tables (users, sessions, scores, products) 
 | Eya Lajimi | Solution Architect |
 | Rania Belhassine | Data Scientist |
 | **Lina Ben Abdallah** | **Data Scientist — scoring agent, explainable feedback, reporting & progression backend** |
-
-🎥 **Demo:** [watch on LinkedIn](https://lnkd.in/p/eKm27xFP)
